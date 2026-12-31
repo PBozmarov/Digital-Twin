@@ -1,5 +1,11 @@
 """Styling constants for the digital twin Gradio app."""
 
+import base64
+from pathlib import Path
+
+AVATAR_PATH = Path(__file__).parent / "avatar.svg"
+AVATAR_URI = "data:image/svg+xml;base64," + base64.b64encode(AVATAR_PATH.read_bytes()).decode()
+
 OFF_WHITE = "#faf9f5"
 MINT = "#a5e8ce"
 MINT_DEEP = "#0f6149"
@@ -78,7 +84,7 @@ html, body, gradio-app { background: var(--twin-bg) !important; }
   box-shadow: none !important;
 }
 
-/* ---------- Title: two overlapping circles, a person and their twin ---------- */
+/* ---------- Title with the avatar ---------- */
 .gradio-container h1 {
   display: flex !important;
   align-items: center;
@@ -94,11 +100,9 @@ html, body, gradio-app { background: var(--twin-bg) !important; }
 .gradio-container h1::before {
   content: "";
   flex: none;
-  width: 42px;
-  height: 26px;
-  background:
-    radial-gradient(circle at 13px 13px, var(--twin-mint-deep) 12.5px, transparent 13px),
-    radial-gradient(circle at 29px 13px, var(--twin-mint) 12.5px, transparent 13px);
+  width: 56px;
+  height: 56px;
+  background: url("__AVATAR__") center / contain no-repeat;
 }
 .gradio-container h1 + p, .gradio-container .hide-container .prose > .md > p {
   color: var(--twin-muted) !important;
@@ -109,7 +113,7 @@ html, body, gradio-app { background: var(--twin-bg) !important; }
 
 /* ---------- Chat card ---------- */
 .gradio-container .block:has(> .wrapper > .bubble-wrap) {
-  height: max(300px, calc(100dvh - 160px - clamp(48px, 8vw, 80px))) !important;
+  height: max(300px, calc(100dvh - 184px - clamp(48px, 8vw, 80px))) !important;
   background: var(--twin-surface) !important;
   border: 1px solid var(--twin-border) !important;
   border-radius: 24px !important;
@@ -179,6 +183,12 @@ html, body, gradio-app { background: var(--twin-bg) !important; }
   border-radius: 20px 20px 6px 20px !important;
   padding: 11px 18px !important;
 }
+.bubble-wrap .avatar-container {
+  width: 36px !important;
+  height: 36px !important;
+  border: 0 !important;
+}
+.bubble-wrap .avatar-container img { margin: 0 !important; padding: 0 !important; }
 .message-row .prose,
 .message-row .prose p, .message-row .prose li,
 .message-row .prose td, .message-row .prose th,
@@ -367,7 +377,7 @@ html, body, gradio-app { background: var(--twin-bg) !important; }
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; }
 }
-"""
+""".replace("__AVATAR__", AVATAR_URI)
 
 JS = """
 () => {
