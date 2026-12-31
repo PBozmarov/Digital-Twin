@@ -14,17 +14,50 @@ openai = OpenAI()
 system = [{"role": "system", "content": TWIN_SYSTEM_PROMPT}]
 
 
-def chat(message, history):
-    messages = system + history + [{"role": "user", "content": message}]
-    response = openai.chat.completions.create(model=MODEL_NAME, messages=messages, tools=tools)
-    while response.choices[0].finish_reason == "tool_calls":
-        message = response.choices[0].message
-        tool_calls = message.tool_calls
-        results = handle_tool_calls(tool_calls)
+def create_response(messages):
+    return openai.responses.create(
+        model=MODEL_NAME,
+        input=messages,
+        tools=tools,
+        store=False,
+        include=["reasoning.encrypted_content"],
+    )
+
+
+def to_input(history):
+    """Convert Gradio's chat history to Responses API messages."""
+    messages = []
+    for item in history:
+        content = item["content"]
+        if not isinstance(content, str):
+            content = "\n".join(part["text"] for part in content if part.get("type") == "text")
+        message = {"role": item["role"], "content": content}
+        if item["role"] == "assistant":
+            message["phase"] = "final_answer"
         messages.append(message)
-        messages.extend(results)
-        response = openai.chat.completions.create(model=MODEL_NAME, messages=messages, tools=tools)
-    return response.choices[0].message.content
+    return messages
+
+
+def final_text(response):
+    """Return the final answer without the model's commentary, which often repeats it."""
+    text = "".join(
+        part.text
+        for item in response.output
+        if item.type == "message" and item.phase != "commentary"
+        for part in item.content
+        if part.type == "output_text"
+    )
+    return text or response.output_text
+
+
+def chat(message, history):
+    messages = system + to_input(history) + [{"role": "user", "content": message}]
+    response = create_response(messages)
+    while tool_calls := [item for item in response.output if item.type == "function_call"]:
+        messages.extend(response.output)
+        messages.extend(handle_tool_calls(tool_calls))
+        response = create_response(messages)
+    return final_text(response)
 
 
 if __name__ == "__main__":

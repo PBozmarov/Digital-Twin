@@ -34,7 +34,7 @@ def record_unknown_question(question):
 
 record_user_details_json = {
     "name": "record_user_details",
-    "description": "Use this tool to record that a user is interested in being in touch and provided an email address",
+    "description": "Use this tool to record that a user is interested in being in touch, only after they have given their email address in the chat. If they haven't, ask for it first and never make one up",
     "parameters": {
         "type": "object",
         "properties": {
@@ -64,8 +64,8 @@ record_unknown_question_json = {
 }
 
 tools = [
-    {"type": "function", "function": record_user_details_json},
-    {"type": "function", "function": record_unknown_question_json},
+    {"type": "function", "strict": False, **record_user_details_json},
+    {"type": "function", "strict": False, **record_unknown_question_json},
 ]
 
 tool_map = {
@@ -77,12 +77,12 @@ tool_map = {
 def handle_tool_calls(tool_calls):
     results = []
     for tool_call in tool_calls:
-        tool_name = tool_call.function.name
-        arguments = json.loads(tool_call.function.arguments)
+        tool_name = tool_call.name
+        arguments = json.loads(tool_call.arguments)
         print(f"Tool called: {tool_name}", flush=True)
         tool = tool_map.get(tool_name)
         result = tool(**arguments) if tool else "Unknown tool: " + tool_name
         results.append(
-            {"role": "tool", "content": json.dumps(result), "tool_call_id": tool_call.id}
+            {"type": "function_call_output", "call_id": tool_call.call_id, "output": json.dumps(result)}
         )
     return results
